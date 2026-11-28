@@ -63,7 +63,11 @@ cat >"$stub_bin/nc" <<'EOF'
 #!/usr/bin/env bash
 exit 0
 EOF
-chmod +x "$stub_bin/pi" "$stub_bin/systemctl" "$stub_bin/docker" "$stub_bin/colima" "$stub_bin/yq" "$stub_bin/nc"
+cat >"$stub_bin/ip" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$stub_bin/pi" "$stub_bin/systemctl" "$stub_bin/docker" "$stub_bin/colima" "$stub_bin/yq" "$stub_bin/nc" "$stub_bin/ip"
 
 case_index=0
 failures=0
@@ -142,7 +146,7 @@ fixture_cache="$fixture_home/tmp/pi-cache"
 sync_lock_none() { :; }
 sync_lock_old() {
   mkdir "$fixture_cache/.sync-lock"
-  touch -d '3 minutes ago' "$fixture_cache/.sync-lock"
+  touch -t 202001010000 "$fixture_cache/.sync-lock"
 }
 sync_lock_fresh() { mkdir "$fixture_cache/.sync-lock"; }
 sync_lock_live() {
@@ -151,12 +155,28 @@ sync_lock_live() {
   printf '%s\n' "$!" >"$fixture_cache/.sync-lock/pid"
 }
 
+run_with_timeout() {
+  local timeout_s="$1" rc
+  shift
+  "$@" &
+  local child_pid=$!
+  ( sleep "$timeout_s"; kill -TERM "$child_pid" 2>/dev/null; sleep 5; kill -KILL "$child_pid" 2>/dev/null ) \
+    >/dev/null 2>&1 &
+  local watcher_pid=$!
+  wait "$child_pid"
+  rc=$?
+  kill -TERM "$watcher_pid" 2>/dev/null; wait "$watcher_pid" 2>/dev/null
+  case "$rc" in 143|137) rc=124 ;; esac
+  return "$rc"
+}
+
 run_sync_case() {
   local case_name="$1" timeout_s="$2" setup="$3"
   rm -rf "$fixture_cache/.sync-lock"
   "$setup"
   local rc
-  env HOME="$fixture_home" PATH="$stub_bin:$PATH" timeout "$timeout_s" \
+  run_with_timeout "$timeout_s" \
+    env HOME="$fixture_home" PATH="$stub_bin:$PATH" \
     "$fixture_home/pi-sandbox/launch/steps/sync.sh" >"$fixture_root/sync.out" 2>"$fixture_root/sync.err"
   rc=$?
   (( ++case_index ))
