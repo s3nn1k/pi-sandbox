@@ -50,14 +50,20 @@ rs_nvim=$!
 rsync -a --delete --exclude .git "$PLATFORM_DOTFILES_DIR/" "$CACHE/dotfiles/" &
 rs_dot=$!
 trap 'kill $rs_brain $rs_nvim $rs_dot 2>/dev/null; wait; sync_lock_release' INT TERM HUP
+mkdir -p "$CACHE/agent-creds"
+rm -rf "$CACHE/gitconfig" "$CACHE/git-credentials"
 { sed -e 's#~/\.config/git/credentials\.gitconfig#~/credentials/git/gitconfig#' \
-       "$PLATFORM_DOTFILES_DIR/gitconfig"; printf '\n[safe]\n\tdirectory = *\n'; } > "$CACHE/.gitconfig.tmp" \
-  || { echo "pi: нет $PLATFORM_DOTFILES_DIR/gitconfig" >&2; rm -f "$CACHE/.gitconfig.tmp"; kill $rs_brain $rs_nvim $rs_dot 2>/dev/null; wait; sync_lock_release; exit 1; }
-if [ -d "$CACHE/gitconfig" ]; then
-  rm -rf "$CACHE/gitconfig"
+       "$PLATFORM_DOTFILES_DIR/gitconfig"; printf '\n[safe]\n\tdirectory = *\n'; } > "$CACHE/agent-creds/.gitconfig.tmp" \
+  || { echo "pi: нет $PLATFORM_DOTFILES_DIR/gitconfig" >&2; rm -f "$CACHE/agent-creds/.gitconfig.tmp"; kill $rs_brain $rs_nvim $rs_dot 2>/dev/null; wait; sync_lock_release; exit 1; }
+if ! { chmod 600 "$CACHE/agent-creds/.gitconfig.tmp" \
+    && mv -f "$CACHE/agent-creds/.gitconfig.tmp" "$CACHE/agent-creds/gitconfig"; }; then
+  rm -f "$CACHE/agent-creds/.gitconfig.tmp"
+  echo "pi: не смог атомарно поставить $CACHE/agent-creds/gitconfig" >&2
+  kill $rs_brain $rs_nvim $rs_dot 2>/dev/null
+  wait
+  sync_lock_release
+  exit 1
 fi
-mv -f "$CACHE/.gitconfig.tmp" "$CACHE/gitconfig" \
-  || { echo "pi: не смог атомарно поставить $CACHE/gitconfig" >&2; rm -f "$CACHE/.gitconfig.tmp"; kill $rs_brain $rs_nvim $rs_dot 2>/dev/null; wait; sync_lock_release; exit 1; }
 [ -d "$HOME/credentials/git" ] \
   || { echo "pi: нет ~/credentials/git (bootstrap/unlock не выполнен?)" >&2; kill $rs_brain $rs_nvim $rs_dot 2>/dev/null; wait; sync_lock_release; exit 1; }
 [ -d "$CACHE/credentials" ] && find "$CACHE/credentials" -mindepth 1 -delete
@@ -67,10 +73,17 @@ for f in "$HOME/credentials/git/gitconfig" "$HOME/credentials/git/"*.gitconfig; 
   cp "$f" "$CACHE/credentials/git/$(basename "$f")" \
     || { echo "pi: сбой копирования $f" >&2; kill $rs_brain $rs_nvim $rs_dot 2>/dev/null; wait; sync_lock_release; exit 1; }
 done
-[ -d "$CACHE/git-credentials" ] && rm -rf "$CACHE/git-credentials"
-install -m 600 "$HOME/credentials/agents-credentials/git-credentials" "$CACHE/git-credentials" \
-  || { echo "pi: нет $HOME/credentials/agents-credentials/git-credentials" >&2; kill $rs_brain $rs_nvim $rs_dot 2>/dev/null; wait; sync_lock_release; exit 1; }
-mkdir -p "$CACHE/agent-creds"
+[ -s "$HOME/credentials/agents-credentials/git-credentials" ] \
+  || { echo "pi: пуст $HOME/credentials/agents-credentials/git-credentials" >&2; kill $rs_brain $rs_nvim $rs_dot 2>/dev/null; wait; sync_lock_release; exit 1; }
+if ! { install -m 600 "$HOME/credentials/agents-credentials/git-credentials" "$CACHE/agent-creds/.git-credentials.tmp" \
+    && mv -f "$CACHE/agent-creds/.git-credentials.tmp" "$CACHE/agent-creds/git-credentials"; }; then
+  rm -f "$CACHE/agent-creds/.git-credentials.tmp"
+  echo "pi: сбой копирования $HOME/credentials/agents-credentials/git-credentials" >&2
+  kill $rs_brain $rs_nvim $rs_dot 2>/dev/null
+  wait
+  sync_lock_release
+  exit 1
+fi
 for cred_name in kubeconfig pgpass pg_service.conf; do
   cred_src="$HOME/credentials/agents-credentials/$cred_name"
   cred_dst="$CACHE/agent-creds/$cred_name"

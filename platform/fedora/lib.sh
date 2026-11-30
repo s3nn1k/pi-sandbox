@@ -82,10 +82,7 @@ bind_preflight() {
   [ -n "$bind_srcs" ] || { echo "pi: pre-flight: не смог разобрать bind-источники compose" >&2; return 1; }
   while IFS= read -r src; do
     [ -e "$src" ] && continue
-    case "$src" in
-      */gitconfig|*/git-credentials) echo "pi: sync не создал $src" >&2; return 1 ;;
-      *) mkdir -p "$src" ;;
-    esac
+    mkdir -p "$src"
   done <<<"$bind_srcs"
 }
 

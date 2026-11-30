@@ -33,7 +33,6 @@ services:
       - ${AGENT_HOME}/vaults/work/researches:${AGENT_HOME}/vaults/work/researches
       - ${AGENT_HOME}/vaults/work/incidents:${AGENT_HOME}/vaults/work/incidents
       - ${AGENT_HOME}/tmp/pi-cache/dotfiles:${AGENT_HOME}/dotfiles
-      - ${AGENT_HOME}/tmp/pi-cache/gitconfig:${AGENT_HOME}/.gitconfig
       - ${AGENT_HOME}/tmp/pi-cache/credentials:${AGENT_HOME}/credentials
       - ${AGENT_HOME}/tmp/pi-cache/nvim:${AGENT_HOME}/.config/nvim
       - gomodcache:/go/pkg/mod
@@ -43,7 +42,6 @@ services:
       - dot-cache:${AGENT_HOME}/.cache
       - nvim-data:${AGENT_HOME}/.local/share/nvim
       - nvim-state:${AGENT_HOME}/.local/state/nvim
-      - ${AGENT_HOME}/tmp/pi-cache/git-credentials:/run/secrets/pi-git-credentials:ro
       - ${AGENT_HOME}/tmp/pi-cache/agent-creds:/run/secrets/pi-agent-creds:ro
       - outer-dind:/var/run/dind
 
