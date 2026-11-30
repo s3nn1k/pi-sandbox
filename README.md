@@ -24,8 +24,10 @@ brew.
 - Connection loss to a session container reattaches automatically; an "orphaned session"
   (dind recreated) requires a pi restart.
 - Test-stack ports: 127.0.0.1:8600-8699 (Fedora), 8600-8799 (macOS).
-- Agent credentials (kubectl/psql) come from ~/credentials/agents-credentials/; in-sandbox
-  nuances are in the sandbox-environment skill shipped with the agent cache.
+- Agent credentials (git, kubectl/psql) and the global gitconfig are copied into the
+  container at start from ~/credentials/agents-credentials/; a running session picks up
+  changed credentials only after a restart. In-sandbox nuances are in the
+  sandbox-environment skill shipped with the agent cache.
 
 ## Development
 
