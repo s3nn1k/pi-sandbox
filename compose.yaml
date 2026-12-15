@@ -30,7 +30,7 @@ services:
       - ${AGENT_HOME}/tmp/pi-cache/brain:${AGENT_HOME}/.pi/agent
       - ${AGENT_HOME}/.pi/agent/sessions:${AGENT_HOME}/.pi/agent/sessions
       - ${AGENT_HOME}/.pi/agent/missions:${AGENT_HOME}/.pi/agent/missions
-      - ${AGENT_HOME}/vaults/work/researches:${AGENT_HOME}/vaults/work/researches
+      - ${AGENT_HOME}/vaults/work/agent:${AGENT_HOME}/vaults/work/agent
       - ${AGENT_HOME}/vaults/work/incidents:${AGENT_HOME}/vaults/work/incidents
       - ${AGENT_HOME}/tmp/pi-cache/dotfiles:${AGENT_HOME}/dotfiles
       - ${AGENT_HOME}/tmp/pi-cache/credentials:${AGENT_HOME}/credentials
@@ -62,7 +62,7 @@ services:
       - dind-data:/var/lib/docker
       - outer-dind:/var/run
       - ${AGENT_HOME}/projects:${AGENT_HOME}/projects
-      - ${AGENT_HOME}/vaults/work/researches:${AGENT_HOME}/vaults/work/researches
+      - ${AGENT_HOME}/vaults/work/agent:${AGENT_HOME}/vaults/work/agent
       - ${AGENT_HOME}/vaults/work/incidents:${AGENT_HOME}/vaults/work/incidents
 
 volumes:
